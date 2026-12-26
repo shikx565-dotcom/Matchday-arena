@@ -26,11 +26,18 @@ jobs:
 
       - name: Build Release APK
         run: |
+          GRADLE_CMD="gradle"
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew assembleRelease -x lint -x lintVitalRelease --stacktrace
-          else
-            gradle assembleRelease -x lint -x lintVitalRelease --stacktrace
+            GRADLE_CMD="./gradlew"
+          fi
+          set +e
+          $GRADLE_CMD assembleRelease -x lint -x lintVitalRelease --no-configuration-cache --console=plain > build.log 2>&1
+          STATUS=$?
+          set -e
+          if [ $STATUS -ne 0 ]; then
+            grep -nE "(^e: |error:|FAILURE:|What went wrong:|Execution failed|Caused by:|> )" build.log | head -n 40
+            exit $STATUS
           fi
 
       - name: Sign Release APK
