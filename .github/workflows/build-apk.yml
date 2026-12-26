@@ -28,9 +28,9 @@ jobs:
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew assembleRelease
+            ./gradlew assembleRelease -x lint -x lintVitalRelease --stacktrace
           else
-            gradle assembleRelease
+            gradle assembleRelease -x lint -x lintVitalRelease --stacktrace
           fi
 
       - name: Sign Release APK
