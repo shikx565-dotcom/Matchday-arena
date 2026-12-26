@@ -24,6 +24,17 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Ensure default_web_client_id exists
+        run: |
+          if ! grep -rn "default_web_client_id" app/src/main/res/ >/dev/null 2>&1; then
+            mkdir -p app/src/main/res/values
+            cat << 'EOF' > app/src/main/res/values/google_auth_fallback.xml
+          <resources>
+              <string name="default_web_client_id" translatable="false">YOUR_WEB_CLIENT_https://googleusercontent.com</string>
+          </resources>
+          EOF
+          fi
+
       - name: Build Release APK
         run: |
           GRADLE_CMD="gradle"
