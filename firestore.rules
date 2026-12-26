@@ -1,0 +1,271 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything unless explicitly allowed below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 60 &&
+             isValidOptionalString(data, 'phone', 30) &&
+             isValidOptionalString(data, 'email', 120) &&
+             data.position is string && data.position in ['GK', 'DEF', 'MID', 'FWD'] &&
+             data.jerseyNumber is int && data.jerseyNumber >= 1 && data.jerseyNumber <= 99 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 10000 &&
+             data.goals is int && data.goals >= 0 && data.goals <= 50000 &&
+             data.mvpAwards is int && data.mvpAwards >= 0 && data.mvpAwards <= 10000 &&
+             data.attendanceRate is int && data.attendanceRate >= 0 && data.attendanceRate <= 100 &&
+             data.reminderTwoHours is bool &&
+             data.newMatchAlert is bool &&
+             data.waitlistPromoAlert is bool &&
+             data.onboardingDone is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMatch(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.pitchName is string && data.pitchName.size() >= 1 && data.pitchName.size() <= 120 &&
+             data.locationUrl is string && data.locationUrl.size() <= 500 &&
+             data.dayLabel is string && data.dayLabel.size() <= 60 &&
+             data.timeLabel is string && data.timeLabel.size() <= 60 &&
+             data.kickoffEpochMs is int && data.kickoffEpochMs >= 0 &&
+             data.pricePerPlayer is int && data.pricePerPlayer >= 0 && data.pricePerPlayer <= 10000 &&
+             data.capacity is int && data.capacity >= 2 && data.capacity <= 40 &&
+             data.recurring is bool &&
+             data.status is string && data.status in ['OPEN', 'FULL', 'CANCELED', 'COMPLETED'] &&
+             data.confirmedPlayers is list && data.confirmedPlayers.size() <= 40 &&
+             data.waitlistPlayers is list && data.waitlistPlayers.size() <= 40 &&
+             data.blueTeamNames is list && data.blueTeamNames.size() <= 40 &&
+             data.goldTeamNames is list && data.goldTeamNames.size() <= 40 &&
+             data.autoBalanced is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPastMatch(data) {
+      return data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 80 &&
+             data.blueScore is int && data.blueScore >= 0 && data.blueScore <= 99 &&
+             data.goldScore is int && data.goldScore >= 0 && data.goldScore <= 99 &&
+             data.topScorer is string && data.topScorer.size() <= 80 &&
+             data.topScorerGoals is int && data.topScorerGoals >= 0 && data.topScorerGoals <= 50 &&
+             data.mvpName is string && data.mvpName.size() <= 80 &&
+             data.mvpCandidates is list && data.mvpCandidates.size() <= 20 &&
+             data.mvpVotes is map && data.mvpVotes.size() <= 20 &&
+             data.userVotedMvp is string && data.userVotedMvp.size() <= 80 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data) {
+      return data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.senderTag is string && data.senderTag.size() <= 40 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+             data.timeLabel is string && data.timeLabel.size() <= 40 &&
+             data.pinned is bool &&
+             data.fromMe is bool &&
+             data.reactions is map && data.reactions.size() <= 12 &&
+             data.sortOrder is int && data.sortOrder >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPoll(data) {
+      return data.question is string && data.question.size() >= 1 && data.question.size() <= 200 &&
+             data.options is list && data.options.size() >= 2 && data.options.size() <= 8 &&
+             data.votes is map && data.votes.size() <= 8 &&
+             data.selectedOptionIndex is int && data.selectedOptionIndex >= -1 && data.selectedOptionIndex <= 7 &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- USER PROFILE (Private PII Isolated to Owner) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) && isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'nickname', 'position', 'jerseyNumber',
+                         'matchesPlayed', 'goals', 'mvpAwards', 'attendanceRate',
+                         'reminderTwoHours', 'newMatchAlert', 'waitlistPromoAlert',
+                         'onboardingDone', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'nickname', 'phone', 'email', 'position', 'jerseyNumber',
+                         'matchesPlayed', 'goals', 'mvpAwards', 'attendanceRate',
+                         'reminderTwoHours', 'newMatchAlert', 'waitlistPromoAlert',
+                         'onboardingDone', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) && isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'nickname', 'phone', 'email', 'position', 'jerseyNumber',
+                         'matchesPlayed', 'goals', 'mvpAwards', 'attendanceRate',
+                         'reminderTwoHours', 'newMatchAlert', 'waitlistPromoAlert',
+                         'onboardingDone', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // --- MATCHES SUBCOLLECTION ---
+      match /matches/{matchId} {
+        allow get: if isValidId(userId) && isValidId(matchId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(matchId) && isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'title', 'pitchName', 'locationUrl', 'dayLabel', 'timeLabel',
+                           'kickoffEpochMs', 'pricePerPlayer', 'capacity', 'recurring',
+                           'status', 'confirmedPlayers', 'waitlistPlayers',
+                           'blueTeamNames', 'goldTeamNames', 'autoBalanced',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'title', 'pitchName', 'locationUrl', 'dayLabel', 'timeLabel',
+                           'kickoffEpochMs', 'pricePerPlayer', 'capacity', 'recurring',
+                           'status', 'confirmedPlayers', 'waitlistPlayers',
+                           'blueTeamNames', 'goldTeamNames', 'autoBalanced',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMatch(incoming());
+
+        allow update: if isValidId(userId) && isValidId(matchId) && isOwner(userId) &&
+                         isValidMatch(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'pitchName', 'locationUrl', 'dayLabel', 'timeLabel',
+                           'kickoffEpochMs', 'pricePerPlayer', 'capacity', 'recurring',
+                           'status', 'confirmedPlayers', 'waitlistPlayers',
+                           'blueTeamNames', 'goldTeamNames', 'autoBalanced',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(matchId) && isOwner(userId);
+      }
+
+      // --- PAST MATCHES SUBCOLLECTION ---
+      match /pastMatches/{pastMatchId} {
+        allow get: if isValidId(userId) && isValidId(pastMatchId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(pastMatchId) && isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'dateLabel', 'blueScore', 'goldScore', 'topScorer',
+                           'topScorerGoals', 'mvpName', 'mvpCandidates', 'mvpVotes',
+                           'userVotedMvp', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'dateLabel', 'blueScore', 'goldScore', 'topScorer',
+                           'topScorerGoals', 'mvpName', 'mvpCandidates', 'mvpVotes',
+                           'userVotedMvp', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPastMatch(incoming());
+
+        allow update: if isValidId(userId) && isValidId(pastMatchId) && isOwner(userId) &&
+                         isValidPastMatch(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'dateLabel', 'blueScore', 'goldScore', 'topScorer',
+                           'topScorerGoals', 'mvpName', 'mvpCandidates', 'mvpVotes',
+                           'userVotedMvp', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(pastMatchId) && isOwner(userId);
+      }
+
+      // --- HANGOUT MESSAGES SUBCOLLECTION ---
+      match /messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(messageId) && isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'senderName', 'senderTag', 'text', 'timeLabel',
+                           'pinned', 'fromMe', 'reactions', 'sortOrder',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'senderName', 'senderTag', 'text', 'timeLabel',
+                           'pinned', 'fromMe', 'reactions', 'sortOrder',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMessage(incoming());
+
+        allow update: if isValidId(userId) && isValidId(messageId) && isOwner(userId) &&
+                         isValidMessage(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'text', 'pinned', 'reactions', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+
+      // --- COMMUNITY POLLS SUBCOLLECTION ---
+      match /polls/{pollId} {
+        allow get: if isValidId(userId) && isValidId(pollId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(pollId) && isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'question', 'options', 'votes', 'selectedOptionIndex',
+                           'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'question', 'options', 'votes', 'selectedOptionIndex',
+                           'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPoll(incoming());
+
+        allow update: if isValidId(userId) && isValidId(pollId) && isOwner(userId) &&
+                         isValidPoll(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'votes', 'selectedOptionIndex', 'active', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(pollId) && isOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "MatchDay Arena",
+  "description": "تطبيق عربي لتنظيم مباريات كرة القدم الأسبوعية، حجز الأماكن، توزيع الفرق، والدردشة مع الأصدقاء.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

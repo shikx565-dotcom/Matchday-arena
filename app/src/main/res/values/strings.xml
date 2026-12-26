@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">MatchDay Arena</string>
+    <string name="tab_matches">الحجوزات</string>
+    <string name="tab_lineups">التشكيلة</string>
+    <string name="tab_hangout">اللمة</string>
+    <string name="tab_profile">حسابي</string>
+    <string name="auth_title">أهلاً بك في الملاعب</string>
+    <string name="auth_subtitle">احجز مكانك في ماتش السبت الثابت في أقل من ٥ ثوانٍ، تابع التشكيلة، ودردش مع الشلة.</string>
+    <string name="auth_google_button">الدخول السريع بحساب Google</string>
+    <string name="book_now">احجز مكانك الآن</string>
+    <string name="cancel_booking">إلغاء الحجز</string>
+    <string name="join_waitlist">انضم لقائمة الاحتياط</string>
+    <string name="leave_waitlist">مغادرة الاحتياط</string>
+    <string name="pitch_location">موقع الملعب</string>
+    <string name="confirmed_players">الأساسيين</string>
+    <string name="waitlist_players">الاحتياط</string>
+    <string name="team_blue">الفريق الأزرق</string>
+    <string name="team_gold">الفريق الذهبي</string>
+    <string name="auto_balance">توزيع عشوائي متوازن</string>
+    <string name="top_scorer">الهداف</string>
+    <string name="mvp_title">رجل المباراة</string>
+    <string name="send_message">إرسال</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="save_changes">حفظ التعديلات</string>
+    <string name="create_match">إضافة ماتش جديد</string>
+    <string name="edit_match">تعديل الماتش</string>
+    <string name="author_name">Ahmed Magdy</string>
+    <string name="creator_credit_ar">تصميم وتطوير: أحمد مجدي</string>
+    <string name="copyright_notice">© 2026 MatchDay Arena — Ahmed Magdy. جميع الحقوق محفوظة.</string>
+    <string name="powered_by_author">Powered by Ahmed Magdy</string>
+</resources>

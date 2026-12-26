@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, stats, and notification preferences scoped strictly to the owning user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "nickname": { "type": "string", "description": "Arabic display name or nickname." },
+        "phone": { "type": "string", "description": "Optional phone number (private PII)." },
+        "email": { "type": "string", "description": "Optional email address (private PII)." },
+        "position": { "type": "string", "enum": ["GK", "DEF", "MID", "FWD"], "description": "Preferred football position." },
+        "jerseyNumber": { "type": "integer", "description": "Preferred jersey number (1-99)." },
+        "matchesPlayed": { "type": "integer", "description": "Total matches played." },
+        "goals": { "type": "integer", "description": "Total career goals." },
+        "mvpAwards": { "type": "integer", "description": "Total MVP awards." },
+        "attendanceRate": { "type": "integer", "description": "Attendance percentage (0-100)." },
+        "reminderTwoHours": { "type": "boolean", "description": "Notify 2 hours before kickoff." },
+        "newMatchAlert": { "type": "boolean", "description": "Notify when a new match opens." },
+        "waitlistPromoAlert": { "type": "boolean", "description": "Notify on waitlist promotion." },
+        "onboardingDone": { "type": "boolean", "description": "Whether quick player profile onboarding is finished." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "nickname", "position", "jerseyNumber", "matchesPlayed", "goals", "mvpAwards", "attendanceRate", "reminderTwoHours", "newMatchAlert", "waitlistPromoAlert", "onboardingDone", "createdAt", "updatedAt"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Recurring or custom football match with confirmed roster, automatic waitlist, and balanced team assignments.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Match title in Arabic." },
+        "pitchName": { "type": "string", "description": "Stadium or pitch name." },
+        "locationUrl": { "type": "string", "description": "Google Maps URL for pitch." },
+        "dayLabel": { "type": "string", "description": "Day label, e.g., كل سبت." },
+        "timeLabel": { "type": "string", "description": "Time range, e.g., 2:00 ص – 4:00 ص." },
+        "kickoffEpochMs": { "type": "integer", "description": "Epoch milliseconds of next kickoff." },
+        "pricePerPlayer": { "type": "integer", "description": "Cost per player in EGP." },
+        "capacity": { "type": "integer", "description": "Maximum confirmed players." },
+        "recurring": { "type": "boolean", "description": "Whether match repeats weekly." },
+        "status": { "type": "string", "enum": ["OPEN", "FULL", "CANCELED", "COMPLETED"], "description": "Current match status." },
+        "confirmedPlayers": { "type": "array", "description": "Bounded list of confirmed player maps." },
+        "waitlistPlayers": { "type": "array", "description": "Bounded list of waitlisted player maps." },
+        "blueTeamNames": { "type": "array", "description": "Player names assigned to Blue team." },
+        "goldTeamNames": { "type": "array", "description": "Player names assigned to Gold team." },
+        "autoBalanced": { "type": "boolean", "description": "Whether teams are currently auto-balanced." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["title", "pitchName", "locationUrl", "dayLabel", "timeLabel", "kickoffEpochMs", "pricePerPlayer", "capacity", "recurring", "status", "confirmedPlayers", "waitlistPlayers", "blueTeamNames", "goldTeamNames", "autoBalanced", "createdAt", "updatedAt"]
+    },
+    "PastMatch": {
+      "title": "PastMatch",
+      "description": "Completed match record with final score, top scorer, and MVP voting.",
+      "type": "object",
+      "properties": {
+        "dateLabel": { "type": "string", "description": "Match date label in Arabic." },
+        "blueScore": { "type": "integer", "description": "Final score for Team Blue." },
+        "goldScore": { "type": "integer", "description": "Final score for Team Gold." },
+        "topScorer": { "type": "string", "description": "Top scorer player name." },
+        "topScorerGoals": { "type": "integer", "description": "Goals scored by top scorer." },
+        "mvpName": { "type": "string", "description": "Current MVP name." },
+        "mvpCandidates": { "type": "array", "description": "Bounded list of candidate names." },
+        "mvpVotes": { "type": "object", "description": "Map of candidate name to vote count." },
+        "userVotedMvp": { "type": "string", "description": "Candidate name selected by current user." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["dateLabel", "blueScore", "goldScore", "topScorer", "topScorerGoals", "mvpName", "mvpCandidates", "mvpVotes", "userVotedMvp", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Hangout chat message with organizer pin state and emoji reactions.",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "description": "Display name of sender." },
+        "senderTag": { "type": "string", "description": "Optional role label such as المنظم." },
+        "text": { "type": "string", "description": "Arabic message content." },
+        "timeLabel": { "type": "string", "description": "Display time label." },
+        "pinned": { "type": "boolean", "description": "Whether message is pinned." },
+        "fromMe": { "type": "boolean", "description": "Whether current user authored the message." },
+        "reactions": { "type": "object", "description": "Map of emoji to integer count." },
+        "sortOrder": { "type": "integer", "description": "Monotonic ordering integer." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["senderName", "senderTag", "text", "timeLabel", "pinned", "fromMe", "reactions", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Poll": {
+      "title": "Poll",
+      "description": "Community quick poll widget for jersey colors or post-match hangouts.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "description": "Poll question in Arabic." },
+        "options": { "type": "array", "description": "Bounded list of option labels." },
+        "votes": { "type": "object", "description": "Map of option index string to integer vote count." },
+        "selectedOptionIndex": { "type": "integer", "description": "Option index selected by user, or -1 if unvoted." },
+        "active": { "type": "boolean", "description": "Whether poll accepts votes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["question", "options", "votes", "selectedOptionIndex", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated player profile, private phone/email, stats, and notification preferences."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "User's MatchDay Arena recurring and custom matches."
+    },
+    "/users/{userId}/pastMatches/{pastMatchId}": {
+      "schema": { "$ref": "#/entities/PastMatch" },
+      "description": "User's completed match history log with scores and MVP voting."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Hangout chat feed messages and pinned organizer announcements."
+    },
+    "/users/{userId}/polls/{pollId}": {
+      "schema": { "$ref": "#/entities/Poll" },
+      "description": "Community hangout quick polls."
+    }
+  }
+}
