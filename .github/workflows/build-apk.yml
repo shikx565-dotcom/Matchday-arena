@@ -27,8 +27,9 @@ jobs:
         with:
           gradle-version: 9.3.1
 
-      - name: Create debug keystore
+      - name: Create debug keystore (only if missing)
         run: |
+          if [ -f debug.keystore ]; then echo "Using committed debug.keystore"; exit 0; fi
           keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
