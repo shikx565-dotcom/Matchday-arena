@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "364934507758-tgvidi9p3vcm3jc983rq65kt0svsjedj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.matchdayarena.kqxwrm",
+            "certificate_hash": "0fd4bfdbad62bf606c4d305d8526a5b7c28d81fb"
+          }
+        },
+        {
           "client_id": "364934507758-8krqb0q3u4epjsebm43d7e7cd4a4aerp.apps.googleusercontent.com",
           "client_type": 3
         }
