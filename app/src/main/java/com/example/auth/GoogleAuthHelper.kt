@@ -9,7 +9,6 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -23,6 +22,13 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+
+/** Reads default_web_client_id at runtime (generated only when google-services.json is present). */
+fun webClientId(context: Context): String {
+    val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+    if (id == 0) throw IllegalStateException("default_web_client_id missing")
+    return context.getString(id)
+}
 
 tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -46,7 +52,7 @@ fun attemptAutoSignIn(
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
+        webClientId(context)
     } catch (_: Exception) {
         onUnauthenticated()
         return
@@ -91,7 +97,7 @@ fun onGoogleSignInClicked(
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
+        webClientId(context)
     } catch (_: Exception) {
         onAuthError("إعدادات تسجيل الدخول غير مكتملة: default_web_client_id مفقود")
         return
