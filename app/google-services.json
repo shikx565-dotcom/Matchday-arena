@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "364934507758",
+    "project_id": "matchday-arena-9cdd8",
+    "storage_bucket": "matchday-arena-9cdd8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:364934507758:android:2fd6f26ea8f0f321dad7ff",
+        "android_client_info": {
+          "package_name": "com.aistudio.matchdayarena.kqxwrm"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8oqzO_Q1cfREWvdBz-QpihGPggUIegi8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
