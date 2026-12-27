@@ -43,7 +43,7 @@ class ArenaRepository(
     fun observeMatches(userId: String): Flow<List<ArenaMatch>> = flow {
         val path = "users/$userId/matches"
         emitAll(
-            userDoc(userId).collection("matches")
+            db.collection("matches")
                 .snapshots()
                 .map { snap ->
                     snap.toObjects(ArenaMatch::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -59,7 +59,7 @@ class ArenaRepository(
     fun observePastMatches(userId: String): Flow<List<PastMatch>> = flow {
         val path = "users/$userId/pastMatches"
         emitAll(
-            userDoc(userId).collection("pastMatches")
+            db.collection("pastMatches")
                 .snapshots()
                 .map { snap ->
                     snap.toObjects(PastMatch::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -76,7 +76,7 @@ class ArenaRepository(
     fun observeMessages(userId: String): Flow<List<ChatMessage>> = flow {
         val path = "users/$userId/messages"
         emitAll(
-            userDoc(userId).collection("messages")
+            db.collection("messages")
                 .snapshots()
                 .map { snap ->
                     snap.toObjects(ChatMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -92,7 +92,7 @@ class ArenaRepository(
     fun observePolls(userId: String): Flow<List<ArenaPoll>> = flow {
         val path = "users/$userId/polls"
         emitAll(
-            userDoc(userId).collection("polls")
+            db.collection("polls")
                 .snapshots()
                 .map { snap ->
                     snap.toObjects(ArenaPoll::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -129,34 +129,34 @@ class ArenaRepository(
                 hasWrites = true
             }
 
-            val matchesSnap = profileRef.collection("matches").limit(1).get().await()
+            val matchesSnap = db.collection("matches").limit(1).get().await()
             if (matchesSnap.isEmpty) {
                 ArenaSeedData.initialMatches().forEach { (id, payload) ->
-                    batch.set(profileRef.collection("matches").document(id), payload)
+                    batch.set(db.collection("matches").document(id), payload)
                 }
                 hasWrites = true
             }
 
-            val pastSnap = profileRef.collection("pastMatches").limit(1).get().await()
+            val pastSnap = db.collection("pastMatches").limit(1).get().await()
             if (pastSnap.isEmpty) {
                 ArenaSeedData.initialPastMatches().forEach { (id, payload) ->
-                    batch.set(profileRef.collection("pastMatches").document(id), payload)
+                    batch.set(db.collection("pastMatches").document(id), payload)
                 }
                 hasWrites = true
             }
 
-            val msgSnap = profileRef.collection("messages").limit(1).get().await()
+            val msgSnap = db.collection("messages").limit(1).get().await()
             if (msgSnap.isEmpty) {
                 ArenaSeedData.initialMessages().forEach { (id, payload) ->
-                    batch.set(profileRef.collection("messages").document(id), payload)
+                    batch.set(db.collection("messages").document(id), payload)
                 }
                 hasWrites = true
             }
 
-            val pollSnap = profileRef.collection("polls").limit(1).get().await()
+            val pollSnap = db.collection("polls").limit(1).get().await()
             if (pollSnap.isEmpty) {
                 ArenaSeedData.initialPolls().forEach { (id, payload) ->
-                    batch.set(profileRef.collection("polls").document(id), payload)
+                    batch.set(db.collection("polls").document(id), payload)
                 }
                 hasWrites = true
             }
@@ -242,7 +242,7 @@ class ArenaRepository(
         return try {
             val uid = requireUserId()
             require(matchId.isNotBlank())
-            val docRef = userDoc(uid).collection("matches").document(matchId)
+            val docRef = db.collection("matches").document(matchId)
             path = docRef.path
             val finalStatus = when {
                 status == MatchStatus.CANCELED || status == MatchStatus.COMPLETED -> status
@@ -291,7 +291,7 @@ class ArenaRepository(
             require(safeTitle.isNotEmpty() && safePitch.isNotEmpty()) { "يرجى إدخال اسم الماتش والملعب" }
 
             if (existingMatchId.isNullOrBlank()) {
-                val docRef = userDoc(uid).collection("matches").document()
+                val docRef = db.collection("matches").document()
                 path = docRef.path
                 docRef.set(
                     mapOf(
@@ -315,7 +315,7 @@ class ArenaRepository(
                     )
                 ).await()
             } else {
-                val docRef = userDoc(uid).collection("matches").document(existingMatchId)
+                val docRef = db.collection("matches").document(existingMatchId)
                 path = docRef.path
                 docRef.update(
                     mapOf(
@@ -360,7 +360,7 @@ class ArenaRepository(
                 candidate
             }
             val topMvp = mutableVotes.maxByOrNull { it.value }?.key ?: pastMatch.mvpName
-            userDoc(uid).collection("pastMatches").document(pastMatch.id).update(
+            db.collection("pastMatches").document(pastMatch.id).update(
                 mapOf(
                     "mvpVotes" to mutableVotes,
                     "mvpName" to topMvp,
@@ -389,7 +389,7 @@ class ArenaRepository(
             val uid = requireUserId()
             val cleanText = text.trim().take(1000)
             require(cleanText.isNotEmpty())
-            val docRef = userDoc(uid).collection("messages").document()
+            val docRef = db.collection("messages").document()
             path = docRef.path
             docRef.set(
                 mapOf(
@@ -420,7 +420,7 @@ class ArenaRepository(
             val uid = requireUserId()
             val updated = message.reactions.toMutableMap()
             updated[emoji] = (updated[emoji] ?: 0L) + 1L
-            userDoc(uid).collection("messages").document(message.id).update(
+            db.collection("messages").document(message.id).update(
                 mapOf(
                     "reactions" to updated,
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -439,7 +439,7 @@ class ArenaRepository(
         val path = "users/${auth.currentUser?.uid ?: "unauth"}/messages/${message.id}"
         return try {
             val uid = requireUserId()
-            userDoc(uid).collection("messages").document(message.id).update(
+            db.collection("messages").document(message.id).update(
                 mapOf(
                     "pinned" to !message.pinned,
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -472,7 +472,7 @@ class ArenaRepository(
                 updatedVotes[newKey] = (updatedVotes[newKey] ?: 0L) + 1L
                 idxLong
             }
-            userDoc(uid).collection("polls").document(poll.id).update(
+            db.collection("polls").document(poll.id).update(
                 mapOf(
                     "votes" to updatedVotes,
                     "selectedOptionIndex" to newSelected,
