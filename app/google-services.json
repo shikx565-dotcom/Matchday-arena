@@ -12,7 +12,12 @@
           "package_name": "com.aistudio.matchdayarena.kqxwrm"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "364934507758-8krqb0q3u4epjsebm43d7e7cd4a4aerp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC8oqzO_Q1cfREWvdBz-QpihGPggUIegi8"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "364934507758-8krqb0q3u4epjsebm43d7e7cd4a4aerp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
