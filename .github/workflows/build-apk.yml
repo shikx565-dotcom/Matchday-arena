@@ -1,5 +1,8 @@
 name: Release MatchDay Arena APK
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main ]
@@ -56,3 +59,11 @@ jobs:
         with:
           name: MatchDay-Arena-APK
           path: app/build/outputs/apk/release/*.apk
+
+      - name: Publish GitHub Release (public download link)
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: MatchDay Arena v1.0 (build ${{ github.run_number }})
+          files: app/build/outputs/apk/release/*.apk
