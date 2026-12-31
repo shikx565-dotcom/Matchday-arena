@@ -72,7 +72,11 @@ fun UpdatePrompt() {
             onDismissRequest = { dismissed = true },
             title = { Text("فيه تحديث جديد 🚀") },
             text = {
-                Text("نسخة جديدة من MatchDay Arena متاحة. حمّلها وثبّتها فوق القديمة، وبياناتك هتفضل زي ما هي.")
+                Text(
+                    "MatchDay Arena — الإصدار 1.0.${info.versionCode}\n" +
+                        "النسخة الحالية: 1.0.${BuildConfig.VERSION_CODE}\n\n" +
+                        "حمّل النسخة الجديدة وثبّتها فوق القديمة، وبياناتك هتفضل زي ما هي."
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
