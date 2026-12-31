@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.PageBanner
 import com.example.data.PlayerPosition
 import com.example.data.UserProfile
 import com.example.ui.components.ArenaStatusPill
@@ -112,6 +113,10 @@ fun ProfileScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+
+            item {
+                PageBanner(imageRes = R.drawable.page_profile, title = "حسابي 👤", subtitle = "بياناتك وإحصائياتك وإعداداتك")
+            }
             // Hero Player Card
             item {
                 val posAccent = positionColor(position)
