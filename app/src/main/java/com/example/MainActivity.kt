@@ -51,6 +51,7 @@ import com.example.data.ArenaMatch
 import com.example.data.ArenaPoll
 import com.example.data.ArenaRepository
 import com.example.data.ChatMessage
+import com.example.data.GroupRepository
 import com.example.data.PastMatch
 import com.example.data.UiState
 import com.example.data.UserProfile
@@ -58,6 +59,7 @@ import com.example.ui.ArenaViewModel
 import com.example.ui.components.ArenaBottomBar
 import com.example.ui.components.QuickOnboardingSheet
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.GroupsScreen
 import com.example.ui.screens.HangoutScreen
 import com.example.ui.screens.LineupsScreen
 import com.example.ui.screens.MatchesScreen
@@ -136,6 +138,7 @@ private fun ArenaMainShell(
                 val db = FirebaseFirestore.getInstance(databaseId)
                 ArenaViewModel(
                     repository = ArenaRepository(db),
+                    groupRepository = GroupRepository(db),
                     currentUserId = currentUserId,
                     initialDisplayName = displayName,
                     initialEmail = email
@@ -153,6 +156,9 @@ private fun ArenaMainShell(
     val pastMatchesState by viewModel.pastMatchesState.collectAsStateWithLifecycle()
     val messagesState by viewModel.messagesState.collectAsStateWithLifecycle()
     val pollsState by viewModel.pollsState.collectAsStateWithLifecycle()
+    val groupsState by viewModel.groupsState.collectAsStateWithLifecycle()
+    val groupMessagesState by viewModel.groupMessagesState.collectAsStateWithLifecycle()
+    val selectedGroupId by viewModel.selectedGroupId.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
@@ -168,6 +174,9 @@ private fun ArenaMainShell(
     val pastMatches: List<PastMatch> = (pastMatchesState as? UiState.Success)?.data.orEmpty()
     val messages: List<ChatMessage> = (messagesState as? UiState.Success)?.data.orEmpty()
     val polls: List<ArenaPoll> = (pollsState as? UiState.Success)?.data.orEmpty()
+    val groups = (groupsState as? UiState.Success)?.data.orEmpty()
+    val groupMessages = (groupMessagesState as? UiState.Success)?.data.orEmpty()
+    val selectedGroup = groups.firstOrNull { it.id == selectedGroupId }
     val activeMatch = matches.firstOrNull { it.id == selectedMatchId } ?: matches.firstOrNull()
 
     // Back button returns to Home (Matches) tab from secondary tabs
@@ -289,7 +298,18 @@ private fun ArenaMainShell(
                                     onTogglePin = viewModel::togglePinMessage,
                                     onVotePoll = viewModel::votePoll
                                 )
-                                3 -> ProfileScreen(
+                                3 -> GroupsScreen(
+                                    groups = groups,
+                                    selectedGroup = selectedGroup,
+                                    groupMessages = groupMessages,
+                                    currentUid = currentUserId,
+                                    isBusy = isBusy,
+                                    onCreateGroup = viewModel::createGroup,
+                                    onJoinGroup = viewModel::joinGroup,
+                                    onSelectGroup = viewModel::selectGroup,
+                                    onSendGroupMessage = viewModel::sendGroupMessage
+                                )
+                                4 -> ProfileScreen(
                                     profile = profile,
                                     isBusy = isBusy,
                                     onSaveProfile = { nick, phone, pos, num ->
