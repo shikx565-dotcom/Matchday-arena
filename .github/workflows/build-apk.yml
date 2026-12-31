@@ -47,7 +47,7 @@ jobs:
           $GRADLE_CMD assembleRelease --stacktrace > build.log 2>&1
           code=$?
           if [ $code -ne 0 ]; then
-            grep -iE "error:|AAPT|What went wrong|not found|Caused by" build.log | head -15 | while read -r line; do
+            grep -iE "^e: |error:|AAPT|What went wrong|not found|Caused by" build.log | head -15 | while read -r line; do
               echo "::error::$line"
             done
           fi
