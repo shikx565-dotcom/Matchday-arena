@@ -98,6 +98,10 @@ fun HangoutScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+
+            item {
+                PageBanner(imageRes = R.drawable.page_chat, title = "اللمة 💬", subtitle = "شات الشلة والتصويتات")
+            }
             // Pinned Organizer Announcement
             if (pinnedMessage != null) {
                 item(key = "pinned_banner") {
