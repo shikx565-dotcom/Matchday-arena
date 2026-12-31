@@ -230,6 +230,16 @@ class ArenaViewModel(
         }
     }
 
+    fun deleteMatch(matchId: String) {
+        launchBusy {
+            repository.deleteMatch(matchId).onSuccess {
+                _toastMessage.tryEmit("تم حذف الماتش")
+            }.onFailure {
+                _toastMessage.tryEmit(it.localizedMessage ?: "تعذر حذف الماتش")
+            }
+        }
+    }
+
     fun saveMatch(
         existingMatchId: String?,
         title: String,
