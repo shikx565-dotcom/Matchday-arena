@@ -67,6 +67,7 @@ import com.example.ui.theme.MatchDayArenaTheme
 import com.example.ui.theme.NeonBlue
 import com.example.ui.theme.StatusFull
 import com.example.ui.theme.TextPrimary
+import com.example.update.UpdatePrompt
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -86,6 +87,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppContent() {
+    UpdatePrompt()
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -263,7 +265,8 @@ private fun ArenaMainShell(
                                     onSelectMatch = viewModel::selectMatch,
                                     onToggleBooking = { m -> viewModel.toggleBooking(m, profile) },
                                     onRemoveAndPromote = viewModel::removeConfirmedAndPromote,
-                                    onSaveMatch = viewModel::saveMatch
+                                    onSaveMatch = viewModel::saveMatch,
+                                    onDeleteMatch = viewModel::deleteMatch
                                 )
                                 1 -> LineupsScreen(
                                     activeMatch = activeMatch,
