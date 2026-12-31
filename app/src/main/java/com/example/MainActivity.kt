@@ -7,7 +7,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.matchParentSize
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -177,22 +180,26 @@ private fun ArenaMainShell(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        NeonBlue.copy(alpha = 0.08f),
-                        ArenaBackground,
-                        ChampGold.copy(alpha = 0.04f)
-                    )
-                )
-            ),
+            .background(ArenaBackground),
         contentAlignment = Alignment.TopCenter
     ) {
+        // Full-screen background image with a dark overlay so text stays readable
+        Image(
+            painter = painterResource(R.drawable.img_arena_hero_1798305818537),
+            contentDescription = null,
+            modifier = Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(ArenaBackground.copy(alpha = 0.86f))
+        )
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 600.dp),
-            containerColor = ArenaBackground,
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = {
                 SnackbarHost(hostState = snackbarHostState) { data ->
