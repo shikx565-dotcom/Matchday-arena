@@ -130,7 +130,7 @@ class ArenaRepository(
             }
 
             val matchesSnap = db.collection("matches").limit(1).get().await()
-            if (matchesSnap.isEmpty) {
+            if (SEED_SAMPLE_DATA && matchesSnap.isEmpty) {
                 ArenaSeedData.initialMatches().forEach { (id, payload) ->
                     batch.set(db.collection("matches").document(id), payload)
                 }
@@ -138,7 +138,7 @@ class ArenaRepository(
             }
 
             val pastSnap = db.collection("pastMatches").limit(1).get().await()
-            if (pastSnap.isEmpty) {
+            if (SEED_SAMPLE_DATA && pastSnap.isEmpty) {
                 ArenaSeedData.initialPastMatches().forEach { (id, payload) ->
                     batch.set(db.collection("pastMatches").document(id), payload)
                 }
@@ -146,7 +146,7 @@ class ArenaRepository(
             }
 
             val msgSnap = db.collection("messages").limit(1).get().await()
-            if (msgSnap.isEmpty) {
+            if (SEED_SAMPLE_DATA && msgSnap.isEmpty) {
                 ArenaSeedData.initialMessages().forEach { (id, payload) ->
                     batch.set(db.collection("messages").document(id), payload)
                 }
@@ -154,7 +154,7 @@ class ArenaRepository(
             }
 
             val pollSnap = db.collection("polls").limit(1).get().await()
-            if (pollSnap.isEmpty) {
+            if (SEED_SAMPLE_DATA && pollSnap.isEmpty) {
                 ArenaSeedData.initialPolls().forEach { (id, payload) ->
                     batch.set(db.collection("polls").document(id), payload)
                 }
@@ -269,6 +269,19 @@ class ArenaRepository(
         }
     }
 
+    suspend fun deleteMatch(matchId: String): Result<Unit> {
+        return try {
+            requireUserId()
+            require(matchId.isNotBlank())
+            db.collection("matches").document(matchId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun saveMatchDetails(
         existingMatchId: String?,
         title: String,
@@ -310,6 +323,7 @@ class ArenaRepository(
                         "blueTeamNames" to emptyList<String>(),
                         "goldTeamNames" to emptyList<String>(),
                         "autoBalanced" to true,
+                        "createdBy" to uid,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
@@ -488,3 +502,6 @@ class ArenaRepository(
         }
     }
 }
+
+// Set to true only if you want sample matches/messages/polls created automatically for an empty database.
+private const val SEED_SAMPLE_DATA = false
