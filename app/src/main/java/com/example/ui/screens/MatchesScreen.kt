@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import com.google.firebase.auth.FirebaseAuth
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
@@ -117,6 +120,7 @@ fun MatchesScreen(
     onSelectMatch: (String) -> Unit,
     onToggleBooking: (ArenaMatch) -> Unit,
     onRemoveAndPromote: (ArenaMatch, String) -> Unit,
+    onDeleteMatch: (String) -> Unit,
     onSaveMatch: (
         existingId: String?,
         title: String,
@@ -249,7 +253,8 @@ fun MatchesScreen(
                         onEditMatch = {
                             editingMatch = activeMatch
                             showMatchSheet = true
-                        }
+                        },
+                        onDeleteMatch = { onDeleteMatch(activeMatch.id) }
                     )
                 }
 
@@ -387,7 +392,8 @@ private fun HeroMatchCard(
     isBusy: Boolean,
     onBookClick: () -> Unit,
     onOpenMaps: () -> Unit,
-    onEditMatch: () -> Unit
+    onEditMatch: () -> Unit,
+    onDeleteMatch: () -> Unit
 ) {
     val progress by animateFloatAsState(
         targetValue = (confirmedCount.toFloat() / match.capacity.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f),
@@ -395,6 +401,25 @@ private fun HeroMatchCard(
         label = "match_progress"
     )
     val accent = if (match.recurring) ChampGold else NeonBlue
+    val isOwner = match.createdBy.isNotEmpty() &&
+        match.createdBy == FirebaseAuth.getInstance().currentUser?.uid
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("حذف الماتش؟") },
+            text = { Text("هيتمسح الماتش وكل الحجوزات اللي فيه، ومش هينفع ترجعه.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    onDeleteMatch()
+                }) { Text("حذف", color = StatusFull) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("إلغاء") }
+            }
+        )
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -452,7 +477,7 @@ private fun HeroMatchCard(
                             else -> Triple("متاح للحجز", StatusConfirmed, StatusConfirmedBg)
                         }
                         ArenaStatusPill(label = statusText, color = statusColor, backgroundColor = statusBg.copy(alpha = 0.92f))
-                        IconButton(
+                        if (isOwner) IconButton(
                             onClick = onEditMatch,
                             modifier = Modifier.testTag("edit_match_button")
                         ) {
@@ -560,6 +585,17 @@ private fun HeroMatchCard(
                                     )
                                 )
                         )
+                    }
+                }
+
+                if (isOwner) {
+                    TextButton(
+                        onClick = { showDeleteConfirm = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("delete_match_button")
+                    ) {
+                        Text("حذف الماتش", color = StatusFull)
                     }
                 }
 
