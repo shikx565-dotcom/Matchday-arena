@@ -4,6 +4,7 @@
     <string name="tab_lineups">التشكيلة</string>
     <string name="tab_hangout">اللمة</string>
     <string name="tab_profile">حسابي</string>
+    <string name="tab_groups">فرقتي</string>
     <string name="auth_title">أهلاً بك في الملاعب</string>
     <string name="auth_subtitle">احجز مكانك في ماتش السبت الثابت في أقل من ٥ ثوانٍ، تابع التشكيلة، ودردش مع الشلة.</string>
     <string name="auth_google_button">الدخول السريع بحساب Google</string>
