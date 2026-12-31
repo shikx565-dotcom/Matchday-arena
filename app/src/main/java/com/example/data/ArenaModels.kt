@@ -99,6 +99,7 @@ data class ArenaMatch(
     val blueTeamNames: List<String> = emptyList(),
     val goldTeamNames: List<String> = emptyList(),
     val autoBalanced: Boolean = true,
+    val createdBy: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
