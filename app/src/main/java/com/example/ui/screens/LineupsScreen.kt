@@ -95,6 +95,10 @@ fun LineupsScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+
+            item {
+                PageBanner(imageRes = R.drawable.page_lineup, title = "التشكيلة ⚽", subtitle = "الفرق والاحتياط وسجل الماتشات")
+            }
             if (activeMatch != null) {
                 val playerByName = activeMatch.confirmedList.associateBy { it.name }
                 val bluePlayers = activeMatch.blueTeamNames.mapNotNull { playerByName[it] }
