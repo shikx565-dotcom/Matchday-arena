@@ -16,8 +16,9 @@ android {
     applicationId = "com.aistudio.matchdayarena.kqxwrm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    // Build number from GitHub Actions, so every release has a higher versionCode.
+    versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+    versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "1"}"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
