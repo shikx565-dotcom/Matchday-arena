@@ -3,11 +3,14 @@ package com.example.ui
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ArenaGroup
 import com.example.data.ArenaMatch
 import com.example.data.ArenaPoll
 import com.example.data.ArenaRepository
 import com.example.data.ArenaSeedData
 import com.example.data.ChatMessage
+import com.example.data.GroupMessage
+import com.example.data.GroupRepository
 import com.example.data.MatchPlayer
 import com.example.data.MatchStatus
 import com.example.data.PastMatch
@@ -16,7 +19,10 @@ import com.example.data.UiState
 import com.example.data.UserProfile
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,6 +40,7 @@ import java.util.Locale
 
 class ArenaViewModel(
     private val repository: ArenaRepository,
+    private val groupRepository: GroupRepository,
     private val currentUserId: String,
     initialDisplayName: String,
     initialEmail: String
@@ -41,6 +48,19 @@ class ArenaViewModel(
 
     private val _selectedTab = MutableStateFlow(0)
     val selectedTab: StateFlow<Int> = _selectedTab.asStateFlow()
+
+    // --- فرقتي (groups) ---
+    val groupsState: StateFlow<UiState<List<ArenaGroup>>> =
+        groupRepository.observeMyGroups(currentUserId).toUiStateFlow("observeMyGroups")
+
+    private val _selectedGroupId = MutableStateFlow<String?>(null)
+    val selectedGroupId: StateFlow<String?> = _selectedGroupId.asStateFlow()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val groupMessagesState: StateFlow<UiState<List<GroupMessage>>> =
+        _selectedGroupId.flatMapLatest { id ->
+            if (id == null) flowOf(emptyList<GroupMessage>()) else groupRepository.observeGroupMessages(id)
+        }.toUiStateFlow("observeGroupMessages")
 
     private val _selectedMatchId = MutableStateFlow<String?>(null)
     val selectedMatchId: StateFlow<String?> = _selectedMatchId.asStateFlow()
@@ -93,11 +113,39 @@ class ArenaViewModel(
             )
 
     fun selectTab(index: Int) {
-        _selectedTab.value = index.coerceIn(0, 3)
+        _selectedTab.value = index.coerceIn(0, 4)
     }
 
     fun selectMatch(matchId: String) {
         _selectedMatchId.value = matchId
+    }
+
+    fun selectGroup(groupId: String?) {
+        _selectedGroupId.value = groupId
+    }
+
+    fun createGroup(name: String) {
+        launchBusy {
+            groupRepository.createGroup(name)
+                .onSuccess { _toastMessage.tryEmit("اتعملت الفرقة 🎉") }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر إنشاء الفرقة") }
+        }
+    }
+
+    fun joinGroup(code: String) {
+        launchBusy {
+            groupRepository.joinGroupByCode(code)
+                .onSuccess { _toastMessage.tryEmit("اتضميت للفرقة 🎉") }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر الانضمام للفرقة") }
+        }
+    }
+
+    fun sendGroupMessage(text: String) {
+        val groupId = _selectedGroupId.value ?: return
+        launchBusy {
+            groupRepository.sendGroupMessage(groupId, text)
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر إرسال الرسالة") }
+        }
     }
 
     private fun currentPlayer(profile: UserProfile?): MatchPlayer {
