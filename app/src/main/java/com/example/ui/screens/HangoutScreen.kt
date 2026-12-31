@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.PageBanner
 import com.example.data.ArenaPoll
 import com.example.data.ChatMessage
 import com.example.ui.components.ArenaStatusPill
