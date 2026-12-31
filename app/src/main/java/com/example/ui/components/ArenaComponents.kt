@@ -24,10 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -229,7 +231,8 @@ fun ArenaBottomBar(
             ArenaNavItem(0, R.string.tab_matches, Icons.Rounded.SportsSoccer, Icons.Outlined.SportsSoccer, "nav_matches"),
             ArenaNavItem(1, R.string.tab_lineups, Icons.Rounded.Groups, Icons.Outlined.Groups, "nav_lineups"),
             ArenaNavItem(2, R.string.tab_hangout, Icons.Rounded.ChatBubble, Icons.Outlined.ChatBubbleOutline, "nav_hangout"),
-            ArenaNavItem(3, R.string.tab_profile, Icons.Rounded.Person, Icons.Outlined.PersonOutline, "nav_profile")
+            ArenaNavItem(3, R.string.tab_groups, Icons.Rounded.Shield, Icons.Outlined.Shield, "nav_groups"),
+            ArenaNavItem(4, R.string.tab_profile, Icons.Rounded.Person, Icons.Outlined.PersonOutline, "nav_profile")
         )
     }
 
