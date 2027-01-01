@@ -14,6 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.util.UUID
 
 /** A group of friends. Members share a private chat and can book matches as a team. */
 data class ArenaGroup(
@@ -143,6 +144,108 @@ class GroupRepository(
                     "text" to cleanText,
                     "sortOrder" to System.currentTimeMillis(),
                     "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** Group admin books seats for their group on a match. */
+    suspend fun bookForGroup(
+        matchId: String,
+        groupId: String,
+        seats: Int,
+        contactPhone: String,
+        visibility: String
+    ): Result<Unit> {
+        return try {
+            val (uid, _) = requireUser()
+            require(seats >= 1) { "اختار عدد أماكن صحيح" }
+            val phone = contactPhone.trim().take(30)
+            require(phone.isNotEmpty()) { "اكتب رقم التليفون" }
+            val vis = if (visibility == "public") "public" else "private"
+
+            val groupRef = db.collection("groups").document(groupId)
+            val matchRef = db.collection("matches").document(matchId)
+            db.runTransaction<Unit> { tx ->
+                val group = tx.get(groupRef).toObject(ArenaGroup::class.java)
+                    ?: throw IllegalArgumentException("الفرقة مش موجودة")
+                if (group.adminUid != uid) throw IllegalStateException("الحجز للفرقة للأدمن بس")
+                val match = tx.get(matchRef).toObject(ArenaMatch::class.java)
+                    ?: throw IllegalArgumentException("الماتش مش موجود")
+                if (!match.bookingOpen) throw IllegalStateException("الحجز مقفول للماتش ده")
+                if (seats > match.seatsLeft) {
+                    throw IllegalStateException("المتاح ${match.seatsLeft} مكان بس")
+                }
+                val ticket = mapOf(
+                    "id" to UUID.randomUUID().toString(),
+                    "groupId" to groupId,
+                    "groupName" to group.name,
+                    "seats" to seats,
+                    "contactPhone" to phone,
+                    "visibility" to vis,
+                    "ownerUid" to uid,
+                    "createdAt" to System.currentTimeMillis()
+                )
+                tx.update(
+                    matchRef,
+                    mapOf(
+                        "tickets" to match.tickets + ticket,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** Group admin removes their team's booking from a match. */
+    suspend fun removeTicket(matchId: String, ticketId: String): Result<Unit> {
+        return try {
+            val (uid, _) = requireUser()
+            val matchRef = db.collection("matches").document(matchId)
+            db.runTransaction<Unit> { tx ->
+                val match = tx.get(matchRef).toObject(ArenaMatch::class.java)
+                    ?: throw IllegalArgumentException("الماتش مش موجود")
+                val target = match.ticketList.firstOrNull { it.id == ticketId } ?: return@runTransaction
+                if (target.ownerUid != uid) throw IllegalStateException("ده حجز فرقة تانية")
+                val remaining = match.tickets.filter { (it["id"] as? String) != ticketId }
+                tx.update(
+                    matchRef,
+                    mapOf(
+                        "tickets" to remaining,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** Match creator closes or reopens the whole match booking. */
+    suspend fun setBookingOpen(matchId: String, open: Boolean): Result<Unit> {
+        return try {
+            val (uid, _) = requireUser()
+            val matchRef = db.collection("matches").document(matchId)
+            val match = matchRef.get().await().toObject(ArenaMatch::class.java)
+                ?: throw IllegalArgumentException("الماتش مش موجود")
+            if (match.createdBy != uid) throw IllegalStateException("صاحب الماتش بس يقدر يقفل أو يفتح الحجز")
+            matchRef.update(
+                mapOf(
+                    "bookingOpen" to open,
+                    "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
             Result.success(Unit)
