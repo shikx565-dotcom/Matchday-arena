@@ -140,6 +140,30 @@ class ArenaViewModel(
         }
     }
 
+    fun bookForGroup(matchId: String, groupId: String, seats: Int, contactPhone: String, visibility: String) {
+        launchBusy {
+            groupRepository.bookForGroup(matchId, groupId, seats, contactPhone, visibility)
+                .onSuccess { _toastMessage.tryEmit("اتحجز للفرقة 🎉") }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر الحجز للفرقة") }
+        }
+    }
+
+    fun removeGroupTicket(matchId: String, ticketId: String) {
+        launchBusy {
+            groupRepository.removeTicket(matchId, ticketId)
+                .onSuccess { _toastMessage.tryEmit("اتلغى حجز الفرقة") }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر إلغاء الحجز") }
+        }
+    }
+
+    fun setMatchBookingOpen(matchId: String, open: Boolean) {
+        launchBusy {
+            groupRepository.setBookingOpen(matchId, open)
+                .onSuccess { _toastMessage.tryEmit(if (open) "الحجز اتفتح تاني" else "الحجز اتقفل") }
+                .onFailure { _toastMessage.tryEmit(it.localizedMessage ?: "تعذر تغيير الحجز") }
+        }
+    }
+
     fun sendGroupMessage(text: String) {
         val groupId = _selectedGroupId.value ?: return
         launchBusy {
