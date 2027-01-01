@@ -198,6 +198,7 @@ class GroupRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
+                null
             }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -215,7 +216,7 @@ class GroupRepository(
             db.runTransaction<Unit> { tx ->
                 val match = tx.get(matchRef).toObject(ArenaMatch::class.java)
                     ?: throw IllegalArgumentException("الماتش مش موجود")
-                val target = match.ticketList.firstOrNull { it.id == ticketId } ?: return@runTransaction
+                val target = match.ticketList.firstOrNull { it.id == ticketId } ?: return@runTransaction null
                 if (target.ownerUid != uid) throw IllegalStateException("ده حجز فرقة تانية")
                 val remaining = match.tickets.filter { (it["id"] as? String) != ticketId }
                 tx.update(
@@ -225,6 +226,7 @@ class GroupRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
+                null
             }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
