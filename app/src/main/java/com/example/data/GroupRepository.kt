@@ -37,6 +37,7 @@ data class GroupMessage(
     val senderUid: String = "",
     val senderName: String = "",
     val text: String = "",
+    val sortOrder: Long = 0L,
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 
@@ -66,10 +67,11 @@ class GroupRepository(
 
     fun observeGroupMessages(groupId: String): Flow<List<GroupMessage>> =
         db.collection("groups").document(groupId).collection("messages")
-            .orderBy("createdAt")
             .snapshots()
             .map { snap ->
+                // Same ordering as the web app: sortOrder (ms timestamp), so both platforms match.
                 snap.toObjects(GroupMessage::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    .sortedBy { it.sortOrder }
             }
 
     suspend fun createGroup(name: String): Result<String> {
@@ -139,6 +141,7 @@ class GroupRepository(
                     "senderUid" to uid,
                     "senderName" to displayName.take(80),
                     "text" to cleanText,
+                    "sortOrder" to System.currentTimeMillis(),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
             ).await()
