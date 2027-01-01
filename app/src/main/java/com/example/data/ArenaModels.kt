@@ -100,6 +100,8 @@ data class ArenaMatch(
     val goldTeamNames: List<String> = emptyList(),
     val autoBalanced: Boolean = true,
     val createdBy: String = "",
+    val bookingOpen: Boolean = true,
+    val tickets: List<Map<String, Any>> = emptyList(),
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
@@ -111,6 +113,44 @@ data class ArenaMatch(
 
     val waitlistList: List<MatchPlayer>
         get() = waitlistPlayers.mapNotNull { it.toMatchPlayerOrNull() }
+
+    /** Team bookings made by groups. */
+    val ticketList: List<MatchTicket>
+        get() = tickets.mapNotNull { it.toMatchTicketOrNull() }
+
+    val ticketSeats: Int
+        get() = ticketList.sumOf { it.seats }
+
+    /** Spots taken by individual players plus team bookings. */
+    val takenSeats: Int
+        get() = confirmedPlayers.size + ticketSeats
+
+    val seatsLeft: Int
+        get() = (capacity.toInt() - takenSeats).coerceAtLeast(0)
+}
+
+/** A team booking a group admin made for a match. */
+data class MatchTicket(
+    val id: String,
+    val groupId: String,
+    val groupName: String,
+    val seats: Int,
+    val contactPhone: String,
+    val visibility: String,
+    val ownerUid: String
+)
+
+private fun Map<String, Any>.toMatchTicketOrNull(): MatchTicket? {
+    val id = this["id"] as? String ?: return null
+    return MatchTicket(
+        id = id,
+        groupId = (this["groupId"] as? String).orEmpty(),
+        groupName = (this["groupName"] as? String).orEmpty(),
+        seats = ((this["seats"] as? Number)?.toInt() ?: 0).coerceAtLeast(0),
+        contactPhone = (this["contactPhone"] as? String).orEmpty(),
+        visibility = (this["visibility"] as? String) ?: "private",
+        ownerUid = (this["ownerUid"] as? String).orEmpty()
+    )
 }
 
 private fun Map<String, Any>.toMatchPlayerOrNull(): MatchPlayer? {
