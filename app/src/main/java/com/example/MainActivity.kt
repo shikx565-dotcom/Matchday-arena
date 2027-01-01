@@ -281,7 +281,8 @@ private fun ArenaMainShell(
                                     onToggleBooking = { m -> viewModel.toggleBooking(m, profile) },
                                     onRemoveAndPromote = viewModel::removeConfirmedAndPromote,
                                     onSaveMatch = viewModel::saveMatch,
-                                    onDeleteMatch = viewModel::deleteMatch
+                                    onDeleteMatch = viewModel::deleteMatch,
+                                    onSetBookingOpen = viewModel::setMatchBookingOpen
                                 )
                                 1 -> LineupsScreen(
                                     activeMatch = activeMatch,
