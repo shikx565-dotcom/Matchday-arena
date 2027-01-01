@@ -307,7 +307,12 @@ private fun ArenaMainShell(
                                     onCreateGroup = viewModel::createGroup,
                                     onJoinGroup = viewModel::joinGroup,
                                     onSelectGroup = viewModel::selectGroup,
-                                    onSendGroupMessage = viewModel::sendGroupMessage
+                                    onSendGroupMessage = viewModel::sendGroupMessage,
+                                    matches = matches,
+                                    onBookForGroup = { matchId, groupId, seats, phone, visibility ->
+                                        viewModel.bookForGroup(matchId, groupId, seats, phone, visibility)
+                                    },
+                                    onRemoveTicket = viewModel::removeGroupTicket
                                 )
                                 4 -> ProfileScreen(
                                     profile = profile,
