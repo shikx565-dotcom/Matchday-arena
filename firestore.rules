@@ -149,42 +149,29 @@ service cloud.firestore {
 
       // --- MATCHES SUBCOLLECTION ---
       match /matches/{matchId} {
-        allow get: if isValidId(userId) && isValidId(matchId) && isOwner(userId);
-        allow list: if isOwner(userId);
+      allow read: if isSignedIn();
 
-        allow create: if isValidId(userId) && isValidId(matchId) && isOwner(userId) &&
-                         incoming().keys().hasAll([
-                           'title', 'pitchName', 'locationUrl', 'dayLabel', 'timeLabel',
-                           'kickoffEpochMs', 'pricePerPlayer', 'capacity', 'recurring',
-                           'status', 'confirmedPlayers', 'waitlistPlayers',
-                           'blueTeamNames', 'goldTeamNames', 'autoBalanced',
-                           'createdAt', 'updatedAt'
-                         ]) &&
-                         incoming().keys().hasOnly([
-                           'title', 'pitchName', 'locationUrl', 'dayLabel', 'timeLabel',
-                           'kickoffEpochMs', 'pricePerPlayer', 'capacity', 'recurring',
-                           'status', 'confirmedPlayers', 'waitlistPlayers',
-                           'blueTeamNames', 'goldTeamNames', 'autoBalanced',
-                           'createdAt', 'updatedAt'
-                         ]) &&
-                         isValidMatch(incoming());
+      allow create: if isSignedIn() && isValidId(matchId) &&
+                       incoming().createdBy == request.auth.uid;
 
-        allow update: if isValidId(userId) && isValidId(matchId) && isOwner(userId) &&
-                         isValidMatch(incoming()) &&
-                         incoming().createdAt == existing().createdAt &&
-                         incoming().diff(existing()).affectedKeys().hasOnly([
-                           'title', 'pitchName', 'locationUrl', 'dayLabel', 'timeLabel',
-                           'kickoffEpochMs', 'pricePerPlayer', 'capacity', 'recurring',
-                           'status', 'confirmedPlayers', 'waitlistPlayers',
-                           'blueTeamNames', 'goldTeamNames', 'autoBalanced',
-                           'updatedAt'
-                         ]);
+      // Owner can edit their match. Any signed-in player can only change booking fields.
+      allow update: if isSignedIn() && isValidId(matchId) && (
+                       ('createdBy' in resource.data &&
+                        resource.data.createdBy == request.auth.uid &&
+                        incoming().createdBy == existing().createdBy) ||
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'confirmedPlayers', 'waitlistPlayers', 'blueTeamNames',
+                         'goldTeamNames', 'status', 'autoBalanced', 'tickets', 'joinRequests', 'bookingOpen', 'updatedAt'
+                       ])
+                     );
 
-        allow delete: if isValidId(userId) && isValidId(matchId) && isOwner(userId);
-      }
+      // Only the owner can delete their match.
+      allow delete: if isSignedIn() && isValidId(matchId) &&
+                       ('createdBy' in resource.data) &&
+                       resource.data.createdBy == request.auth.uid;
+    }
 
-      // --- PAST MATCHES SUBCOLLECTION ---
-      match /pastMatches/{pastMatchId} {
+    match /pastMatches/{pastMatchId} {
         allow get: if isValidId(userId) && isValidId(pastMatchId) && isOwner(userId);
         allow list: if isOwner(userId);
 
@@ -265,6 +252,62 @@ service cloud.firestore {
                          ]);
 
         allow delete: if isValidId(userId) && isValidId(pollId) && isOwner(userId);
+      }
+    }
+
+    // --- SHARED (group) COLLECTIONS: every signed-in player sees the same matches, bookings, chat and polls ---
+    match /matches/{matchId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(matchId);
+    }
+
+    match /pastMatches/{pastMatchId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(pastMatchId);
+    }
+
+    match /messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(messageId);
+    }
+
+    match /polls/{pollId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(pollId);
+    }
+
+    // --- GROUPS (فرق): private chat for members; admin manages membership ---
+    match /groups/{groupId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn() && isValidId(groupId) &&
+                       incoming().adminUid == request.auth.uid &&
+                       incoming().memberUids.hasAll([request.auth.uid]);
+
+      // Admin can edit anything. A member can only add themselves (join) or remove themselves (leave).
+      allow update: if isSignedIn() && isValidId(groupId) && (
+                       resource.data.adminUid == request.auth.uid ||
+                       (!(request.auth.uid in resource.data.memberUids) &&
+                        request.auth.uid in incoming().memberUids &&
+                        incoming().memberUids.size() == resource.data.memberUids.size() + 1 &&
+                        incoming().adminUid == resource.data.adminUid) ||
+                       (request.auth.uid in resource.data.memberUids &&
+                        !(request.auth.uid in incoming().memberUids) &&
+                        incoming().memberUids.size() == resource.data.memberUids.size() - 1 &&
+                        incoming().adminUid == resource.data.adminUid)
+                     );
+
+      allow delete: if isSignedIn() && resource.data.adminUid == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn() &&
+                       request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids;
+        allow create: if isSignedIn() && isValidId(messageId) &&
+                         request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1000;
+        allow delete: if isSignedIn() &&
+                         get(/databases/$(database)/documents/groups/$(groupId)).data.adminUid == request.auth.uid;
       }
     }
   }
