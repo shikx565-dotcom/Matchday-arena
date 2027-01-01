@@ -30,8 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.example.data.ArenaGroup
+import com.example.data.ArenaMatch
 import com.example.data.GroupMessage
 import com.example.ui.theme.ArenaBackground
 import com.example.ui.theme.ArenaSurface
@@ -56,7 +59,10 @@ fun GroupsScreen(
     onCreateGroup: (String) -> Unit,
     onJoinGroup: (String) -> Unit,
     onSelectGroup: (String?) -> Unit,
-    onSendGroupMessage: (String) -> Unit
+    onSendGroupMessage: (String) -> Unit,
+    matches: List<ArenaMatch> = emptyList(),
+    onBookForGroup: (matchId: String, groupId: String, seats: Int, phone: String, visibility: String) -> Unit = { _, _, _, _, _ -> },
+    onRemoveTicket: (matchId: String, ticketId: String) -> Unit = { _, _ -> }
 ) {
     if (selectedGroup != null) {
         GroupChat(
@@ -65,7 +71,10 @@ fun GroupsScreen(
             currentUid = currentUid,
             isBusy = isBusy,
             onBack = { onSelectGroup(null) },
-            onSend = onSendGroupMessage
+            onSend = onSendGroupMessage,
+            matches = matches,
+            onBookForGroup = onBookForGroup,
+            onRemoveTicket = onRemoveTicket
         )
     } else {
         GroupList(
@@ -220,9 +229,14 @@ private fun GroupChat(
     currentUid: String,
     isBusy: Boolean,
     onBack: () -> Unit,
-    onSend: (String) -> Unit
+    onSend: (String) -> Unit,
+    matches: List<ArenaMatch>,
+    onBookForGroup: (matchId: String, groupId: String, seats: Int, phone: String, visibility: String) -> Unit,
+    onRemoveTicket: (matchId: String, ticketId: String) -> Unit
 ) {
     var draft by remember { mutableStateOf("") }
+    val isAdmin = group.adminUid == currentUid
+    val groupTickets = matches.flatMap { m -> m.ticketList.filter { it.groupId == group.id }.map { m to it } }
 
     Column(
         modifier = Modifier
@@ -245,6 +259,52 @@ private fun GroupChat(
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
+
+        if (isAdmin) {
+            TeamBookingPanel(
+                group = group,
+                matches = matches,
+                isBusy = isBusy,
+                onBookForGroup = onBookForGroup
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
+        if (groupTickets.isNotEmpty()) {
+            Text("حجوزات الفرقة 🎟️", fontWeight = FontWeight.Bold, color = TextPrimary)
+            groupTickets.forEach { (match, ticket) ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    colors = CardDefaults.cardColors(containerColor = ArenaSurface),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(match.title, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text(
+                                "${ticket.seats} مكان • ${if (ticket.visibility == "public") "عام" else "خاص"}" +
+                                    if (isAdmin) " • ${ticket.contactPhone}" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                        if (isAdmin && ticket.ownerUid == currentUid) {
+                            OutlinedButton(
+                                onClick = { onRemoveTicket(match.id, ticket.id) },
+                                enabled = !isBusy,
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("إلغاء")
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -306,6 +366,97 @@ private fun GroupChat(
                 colors = ButtonDefaults.buttonColors(containerColor = NeonBlue, contentColor = OnNeonBlue)
             ) {
                 Text("ابعت")
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamBookingPanel(
+    group: ArenaGroup,
+    matches: List<ArenaMatch>,
+    isBusy: Boolean,
+    onBookForGroup: (matchId: String, groupId: String, seats: Int, phone: String, visibility: String) -> Unit
+) {
+    val bookable = matches.filter { it.bookingOpen && it.seatsLeft > 0 }
+    var selectedId by remember(bookable) { mutableStateOf(bookable.firstOrNull()?.id.orEmpty()) }
+    var seatsText by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var isPublic by remember { mutableStateOf(false) }
+    val selected = bookable.firstOrNull { it.id == selectedId }
+    val seats = seatsText.toIntOrNull() ?: 0
+    val canBook = !isBusy && selected != null && seats in 1..(selected?.seatsLeft ?: 0) && phone.trim().isNotEmpty()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = ArenaSurface),
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text("احجز ماتش للفرقة 🎟️", fontWeight = FontWeight.Bold, color = TextPrimary)
+            if (bookable.isEmpty()) {
+                Text("مفيش ماتشات مفتوحة للحجز دلوقتي", color = TextMuted)
+                return@Column
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            bookable.forEach { m ->
+                val chosen = m.id == selectedId
+                OutlinedButton(
+                    onClick = { selectedId = m.id },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = if (chosen) NeonBlue else TextSecondary
+                    )
+                ) {
+                    Text("${if (chosen) "✅ " else ""}${m.title} • فاضل ${m.seatsLeft} من ${m.capacity}")
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = seatsText,
+                onValueChange = { seatsText = it.filter { c -> c.isDigit() }.take(2) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("عدد الأماكن") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it.take(30) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("رقم التليفون للتواصل") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { isPublic = false },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = if (!isPublic) NeonBlue else TextSecondary)
+                ) { Text("خاص") }
+                OutlinedButton(
+                    onClick = { isPublic = true },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = if (isPublic) NeonBlue else TextSecondary)
+                ) { Text("عام") }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = {
+                    selected?.let { onBookForGroup(it.id, group.id, seats, phone, if (isPublic) "public" else "private") }
+                    seatsText = ""
+                },
+                enabled = canBook,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = NeonBlue, contentColor = OnNeonBlue),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("احجز للفرقة")
             }
         }
     }
