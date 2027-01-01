@@ -121,6 +121,7 @@ fun MatchesScreen(
     onToggleBooking: (ArenaMatch) -> Unit,
     onRemoveAndPromote: (ArenaMatch, String) -> Unit,
     onDeleteMatch: (String) -> Unit,
+    onSetBookingOpen: (String, Boolean) -> Unit = { _, _ -> },
     onSaveMatch: (
         existingId: String?,
         title: String,
@@ -180,7 +181,7 @@ fun MatchesScreen(
             val waitlist = activeMatch.waitlistList
             val isInConfirmed = confirmed.any { it.name == myName || it.tag == "أنت" }
             val isInWaitlist = waitlist.any { it.name == myName || it.tag == "أنت" }
-            val isFull = confirmed.size.toLong() >= activeMatch.capacity
+            val isFull = activeMatch.takenSeats.toLong() >= activeMatch.capacity || !activeMatch.bookingOpen
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -238,7 +239,7 @@ fun MatchesScreen(
                 item {
                     HeroMatchCard(
                         match = activeMatch,
-                        confirmedCount = confirmed.size,
+                        confirmedCount = activeMatch.takenSeats,
                         isInConfirmed = isInConfirmed,
                         isInWaitlist = isInWaitlist,
                         isFull = isFull,
@@ -254,6 +255,7 @@ fun MatchesScreen(
                             editingMatch = activeMatch
                             showMatchSheet = true
                         },
+                        onSetBookingOpen = { open -> onSetBookingOpen(activeMatch.id, open) },
                         onDeleteMatch = { onDeleteMatch(activeMatch.id) }
                     )
                 }
@@ -393,6 +395,7 @@ private fun HeroMatchCard(
     onBookClick: () -> Unit,
     onOpenMaps: () -> Unit,
     onEditMatch: () -> Unit,
+    onSetBookingOpen: (Boolean) -> Unit,
     onDeleteMatch: () -> Unit
 ) {
     val progress by animateFloatAsState(
@@ -559,7 +562,7 @@ private fun HeroMatchCard(
                             color = TextSecondary
                         )
                         Text(
-                            text = "$confirmedCount / ${match.capacity} لاعب",
+                            text = if (match.bookingOpen) "فاضل ${match.seatsLeft} من ${match.capacity}" else "الحجز مقفول",
                             fontFamily = BrandFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -589,6 +592,12 @@ private fun HeroMatchCard(
                 }
 
                 if (isOwner) {
+                    TextButton(
+                        onClick = { onSetBookingOpen(!match.bookingOpen) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (match.bookingOpen) "قفل الحجز" else "فتح الحجز", color = NeonBlue)
+                    }
                     TextButton(
                         onClick = { showDeleteConfirm = true },
                         modifier = Modifier
